@@ -709,6 +709,26 @@ const Vues = (() => {
           })
         }, [icone('lien'), 'Coller un lien']));
 
+        zone.appendChild(el('button.bouton.bouton--discret.bouton--large', {
+          type: 'button',
+          onclick: () => UI.demander('Coller un thème', '', {
+            multiligne: true,
+            repere: '{ "application": "vox", … }',
+            aide: 'Collez ici un thème Vox copié (son contenu JSON), ou un texte, '
+              + 'par exemple du Markdown, à transformer en thème.'
+          }).then(saisie => {
+            if (!saisie) return;
+            // Un JSON copié depuis une conversation arrive souvent entre ```json et ```.
+            const json = saisie.replace(/^```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/, '').trim();
+            const lecture = /^\{[\s\S]*\}$/.test(json)
+              ? Partage.lireFichier(new File([json], 'theme.json', { type: 'application/json' }))
+              : Documents.lire([new File([saisie], 'Thème collé.md', { type: 'text/markdown' })]);
+            zone.innerHTML = '';
+            zone.appendChild(vide('Lecture du thème…'));
+            lecture.then(proposer).catch(echouer);
+          })
+        }, [icone('coller'), 'Coller un thème']));
+
         zone.appendChild(el('p.aide', {
           texte: 'Vox lit les thèmes Vox (.json) et les documents : Word (.docx), Markdown (.md), '
             + 'page web (.html) ou texte. Titres, gras, couleurs, listes, tableaux, liens et images '
