@@ -321,6 +321,26 @@ que l'on peut repousser d'une semaine.
 3. L'icône apparaît ; l'application s'ouvre en plein écran, sans barre Safari,
    et fonctionne sans réseau.
 
+### L'application iOS (pour « Ouvrir dans Vox »)
+
+iOS ne propose jamais une page de l'écran d'accueil dans sa feuille de partage.
+Le dossier `ios/` contient donc une petite application qui affiche Vox et qui,
+elle, y apparaît : depuis Claude, Mail, Fichiers ou AirDrop, toucher **Vox**
+ouvre directement l'écran d'import avec la préparation. Elle accepte les thèmes
+Vox (`.json`), les sauvegardes complètes, Word, Markdown, HTML et texte.
+
+1. Ouvrir `ios/Vox.xcodeproj` dans Xcode, choisir l'iPhone, puis ▶.
+2. Au premier lancement, être connecté à Internet ; ensuite tout marche hors
+   ligne.
+3. Ses données sont **séparées** de celles de l'icône installée par Safari.
+   Pour les reprendre : dans l'ancienne, **Réglages → Synchroniser → Envoyer à
+   un appareil… → Enregistrer dans Fichiers** ; puis, dans la nouvelle,
+   **Réglages → Synchroniser → Ouvrir le fichier reçu → Remplacer mes données**.
+
+Elle affiche la version publiée sur GitHub Pages et se met donc à jour toute
+seule : il ne faut la recompiler que si `ios/` change. Pour essayer une version
+locale, ajouter l'argument de lancement `-adresse http://localhost:8000/`.
+
 ### Sur Android
 
 Chrome propose **Installer l'application** dans son menu.
@@ -372,6 +392,7 @@ js/documents.js         import de documents Word, Markdown, HTML, texte
 js/lecteur-pdf.js       PDF page par page sur iPhone et Android (pdf.js)
 js/vues.js              les écrans
 js/app.js               état, photos, routeur, démarrage
+ios/                    application iOS : enveloppe et « Ouvrir dans Vox »
 assets/                 icônes
 assets/pdfjs/           pdf.js 6.3 (build legacy), licence Apache 2.0
 ```
