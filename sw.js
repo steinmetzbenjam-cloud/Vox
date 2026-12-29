@@ -7,7 +7,7 @@
 // Le numéro de version, affiché en bas des Réglages. À augmenter à chaque
 // mise en ligne : c'est aussi ce qui déclenche la mise à jour des téléphones.
 const VERSION = '17';
-const DATE_VERSION = '2026-10-31';
+const DATE_VERSION = '2026-12-29';
 
 const CACHE = 'vox-v' + VERSION;
 

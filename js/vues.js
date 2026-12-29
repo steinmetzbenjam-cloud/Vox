@@ -667,6 +667,15 @@ const Vues = (() => {
         offrirSources();
       }
 
+      function lireFichiers(fichiers) {
+        // Un paquet Vox passe en priorité ; sinon, un document à convertir.
+        const paquet = fichiers.find(f => /\.json$/i.test(f.name) || f.type === 'application/json');
+        const lecture = paquet ? Partage.lireFichier(paquet) : Documents.lire(fichiers);
+        zone.innerHTML = '';
+        zone.appendChild(vide('Lecture du document…'));
+        return lecture.then(proposer).catch(echouer);
+      }
+
       function offrirSources() {
         const choixFichier = el('input', {
           type: 'file',
@@ -678,13 +687,7 @@ const Vues = (() => {
         choixFichier.addEventListener('change', () => {
           const fichiers = Array.from(choixFichier.files || []);
           if (!fichiers.length) return;
-          // Un paquet Vox passe en priorité ; sinon, un document à convertir.
-          const paquet = fichiers.find(f => /\.json$/i.test(f.name) || f.type === 'application/json');
-          const lecture = paquet ? Partage.lireFichier(paquet) : Documents.lire(fichiers);
-          zone.innerHTML = '';
-          zone.appendChild(vide('Lecture du document…'));
-          lecture.then(proposer).catch(echouer)
-            .then(() => { choixFichier.value = ''; });
+          lireFichiers(fichiers).then(() => { choixFichier.value = ''; });
         });
         zone.appendChild(choixFichier);
 
@@ -742,6 +745,9 @@ const Vues = (() => {
       if (code) {
         return Partage.decoder(code).then(proposer).catch(echouer);
       }
+      // Fichier ouvert depuis une autre application (enveloppe iOS).
+      const recus = Reception.prendre();
+      if (recus) return lireFichiers(recus);
       offrirSources();
     });
   }
@@ -2571,7 +2577,7 @@ const Vues = (() => {
     /* — réception — */
     conteneur.appendChild(el('h2.section', { texte: 'Sur l’appareil qui reçoit' }));
     conteneur.appendChild(statut);
-    const ouvrir = choisirFichierJson(conteneur, fichier => lireSauvegarde(fichier)
+    const recevoir = fichier => lireSauvegarde(fichier)
       .then(({ donnees, resume }) => carte('recu', 'Sauvegarde reçue', [
         [resume.origine ? 'Depuis un ' + resume.origine : null, resume.date].filter(Boolean).join(' — '),
         resume.contenu
@@ -2584,7 +2590,8 @@ const Vues = (() => {
         ).then(oui => (oui ? remplacerDonnees(donnees) : null))
           .catch(erreur => carte('erreur', 'Synchronisation impossible', [erreur.message]))
       }, ['Remplacer mes données'])))
-      .catch(erreur => carte('erreur', 'Synchronisation impossible', [erreur.message || 'Fichier illisible'])));
+      .catch(erreur => carte('erreur', 'Synchronisation impossible', [erreur.message || 'Fichier illisible']));
+    const ouvrir = choisirFichierJson(conteneur, recevoir);
     conteneur.appendChild(el('button.bouton.bouton--discret.bouton--large', {
       type: 'button', onclick: ouvrir
     }, [icone('televerser'), 'Ouvrir le fichier reçu']));
@@ -2596,7 +2603,9 @@ const Vues = (() => {
       texte: 'La sauvegarde reçue remplace le contenu de cet appareil : domaines, thèmes, photos, documents et réglages. L’appareil qui envoie n’est pas modifié. Pour une copie de secours, passez par Réglages → Sauvegarde.'
     }));
 
-    return Promise.resolve();
+    // Sauvegarde ouverte depuis une autre application (enveloppe iOS).
+    const recus = Reception.prendre();
+    return recus ? recevoir(recus[0]) : Promise.resolve();
   }
 
   function reglages(conteneur) {

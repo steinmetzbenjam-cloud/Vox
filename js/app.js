@@ -118,6 +118,54 @@ const Version = (() => {
   return { lire: () => pret.then(() => ({ enCours, enAttente })) };
 })();
 
+/* ------------------------------------------------------------- réception --- */
+
+/**
+ * Les fichiers confiés par l'application iOS (dossier ios/) : « Ouvrir dans
+ * Vox » depuis Claude, Mail, Fichiers… L'enveloppe attend le message « prete »,
+ * puis appelle `deposer` ; l'écran d'import vient chercher les fichiers.
+ */
+const Reception = (() => {
+  let enAttente = null;
+
+  function versFichier({ nom, type, base64 }) {
+    const binaire = atob(base64);
+    const octets = new Uint8Array(binaire.length);
+    for (let i = 0; i < binaire.length; i++) octets[i] = binaire.charCodeAt(i);
+    return new File([octets], nom, { type: type || '' });
+  }
+
+  function estSauvegarde(fichier) {
+    if (!/\.json$/i.test(fichier.name)) return Promise.resolve(false);
+    return fichier.text().then(texte => Store.estSauvegarde(JSON.parse(texte))).catch(() => false);
+  }
+
+  /** Une sauvegarde complète va à l'écran Synchroniser, le reste à l'import. */
+  function deposer(recus) {
+    const fichiers = recus.map(versFichier);
+    return estSauvegarde(fichiers[0]).then(sauvegarde => {
+      enAttente = fichiers;
+      const ecran = sauvegarde ? '#/synchroniser' : '#/importer';
+      if (location.hash === ecran) Routeur.rafraichir();
+      else location.hash = ecran;
+    });
+  }
+
+  /** Donne les fichiers en attente, une seule fois. */
+  function prendre() {
+    const fichiers = enAttente;
+    enAttente = null;
+    return fichiers;
+  }
+
+  function annoncerPret() {
+    const pont = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.vox;
+    if (pont) pont.postMessage('prete');
+  }
+
+  return { deposer, prendre, annoncerPret };
+})();
+
 /* --------------------------------------------------------------- routeur --- */
 
 const Routeur = (() => {
@@ -214,6 +262,7 @@ function demarrer() {
       preparerImmersion();
       Routeur.demarrer();
       document.body.classList.add('prete');
+      Reception.annoncerPret();
     })
     .catch(erreur => {
       console.error(erreur);
